@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Space Gem Collector</title>
+<style>
+body {
+    margin: 0;
+    overflow: hidden;
+    background: black;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+canvas {
+    display: block;
+    margin: auto;
+    background: linear-gradient(#000010, #000);
+}
+#info {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    font-size: 20px;
+}
+</style>
+</head>
+<body>
+
+<div id="info">
+    Score: <span id="score">0</span>
+    | Gems: <span id="gems">0</span>
+    | Level: <span id="level">1</span>
+</div>
+
+<canvas id="game" width="900" height="600"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const scoreText = document.getElementById("score");
+const gemsText = document.getElementById("gems");
+const levelText = document.getElementById("level");
+
+const ship = {
+    x: 450,
+    y: 500,
+    width: 40,
+    height: 40,
+    speed: 6
+};
+
+let score = 0;
+let gemsCollected = 0;
+let level = 1;
+let asteroidSpeed = 3;
+
+const keys = {};
+
+const gems = [];
+const asteroids = [];
+
+document.addEventListener("keydown", e => keys[e.key] = true);
+document.addEventListener("keyup", e => keys[e.key] = false);
+
+function createGem() {
+    gems.push({
+        x: Math.random() * 860,
+        y: -20,
+        size: 20
+    });
+}
+
+function createAsteroid() {
+    asteroids.push({
+        x: Math.random() * 860,
+        y: -30,
+        size: 30 + Math.random() * 30
+    });
+}
+
+setInterval(createGem, 1000);
+setInterval(createAsteroid, 700);
+
+function drawShip() {
+    ctx.fillStyle = "cyan";
+
+    ctx.beginPath();
+    ctx.moveTo(ship.x + 20, ship.y);
+    ctx.lineTo(ship.x, ship.y + 40);
+    ctx.lineTo(ship.x + 40, ship.y + 40);
+    ctx.closePath();
+    ctx.fill();
+}
+
+function drawGem(g) {
+    ctx.fillStyle = "lime";
+
+    ctx.beginPath();
+    ctx.moveTo(g.x + 10, g.y);
+    ctx.lineTo(g.x + 20, g.y + 10);
+    ctx.lineTo(g.x + 10, g.y + 20);
+    ctx.lineTo(g.x, g.y + 10);
+    ctx.closePath();
+    ctx.fill();
+}
+
+function drawAsteroid(a) {
+    ctx.fillStyle = "gray";
+    ctx.beginPath();
+    ctx.arc(a.x, a.y, a.size / 2, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+function collide(a,b) {
+    return (
+        a.x < b.x + b.width &&
+        a.x + a.width > b.x &&
+        a.y < b.y + b.height &&
+        a.y + a.height > b.y
+    );
+}
+
+function update() {
+
+    if(keys["ArrowLeft"] || keys["a"]) ship.x -= ship.speed;
+    if(keys["ArrowRight"] || keys["d"]) ship.x += ship.speed;
+    if(keys["ArrowUp"] || keys["w"]) ship.y -= ship.speed;
+    if(keys["ArrowDown"] || keys["s"]) ship.y += ship.speed;
+
+    ship.x = Math.max(0, Math.min(canvas.width - ship.width, ship.x));
+    ship.y = Math.max(0, Math.min(canvas.height - ship.height, ship.y));
+
+    gems.forEach((g, index) => {
+        g.y += 3;
+
+        if(collide(
+            ship,
+            {x:g.x,y:g.y,width:20,height:20}
+        )) {
+            gems.splice(index,1);
+            gemsCollected++;
+            score += 10;
+        }
+    });
+
+    asteroids.forEach((a,index) => {
+        a.y += asteroidSpeed;
+
+        if(collide(
+            ship,
+            {
+                x:a.x-a.size/2,
+                y:a.y-a.size/2,
+                width:a.size,
+                height:a.size
+            }
+        )) {
+            alert("Game Over!\nScore: " + score);
+            location.reload();
+        }
+    });
+
+    if(gemsCollected >= level * 10) {
+        level++;
+        asteroidSpeed += 0.8;
+
+        if(level === 2) {
+            ship.speed = 7;
+            alert("Upgrade: Faster Engines!");
+        }
+
+        if(level === 3) {
+            ship.speed = 8;
+            alert("Upgrade: Turbo Thrusters!");
+        }
+
+        if(level === 4) {
+            ship.speed = 10;
+            alert("Upgrade: Hyper Drive!");
+        }
+    }
+
+    scoreText.textContent = score;
+    gemsText.textContent = gemsCollected;
+    levelText.textContent = level;
+}
+
+function drawStars() {
+    for(let i=0;i<100;i++) {
+        ctx.fillStyle="white";
+        ctx.fillRect(
+            (i*91)%canvas.width,
+            (i*57)%canvas.height,
+            2,2
+        );
+    }
+}
+
+function gameLoop() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    drawStars();
+
+    drawShip();
+
+    gems.forEach(drawGem);
+    asteroids.forEach(drawAsteroid);
+
+    update();
+
+    requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
